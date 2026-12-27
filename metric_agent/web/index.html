@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NYC 311 指标排查</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/chat.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar"><span class="mark">311</span><strong>指标排查</strong><button id="new" class="secondary">新建会话</button></div>
+  </header>
+  <main>
+    <aside>
+      <h2>试用案例</h2>
+      <button data-example="standard">跨报表口径差异</button>
+      <button data-example="cache_indirection">缓存交付冲突</button>
+      <button data-example="batch">本地历史批次</button>
+      <button data-example="knowledge">查询排查手册</button>
+      <p>示例使用纽约市公开工单快照与模拟运行记录。</p>
+    </aside>
+    <section class="workspace">
+      <div class="intro"><h1>报表之间为什么对不上？</h1><p>核对批次、历史版本与交付文件，查看每条结论的依据。</p></div>
+      <form id="question">
+        <div class="options">
+          <label>排查方式<select id="mode"><option value="agent">Agent 自主调查</option><option value="hybrid">模型选表 + 规则取证</option><option value="rules">规则</option><option value="linked_rules">规则（含缓存链）</option></select></label>
+          <label>演示数据<select id="scenario">
+            <option value="standard">常规口径</option><option value="worker_uses_old_version">执行使用旧版</option>
+            <option value="page_serves_previous_artifact">页面交付旧文件</option>
+            <option value="artifact_link_missing">文件来源缺失</option>
+            <option value="cache_indirection">仅提供缓存键</option>
+            <option value="pipeline_cache">实际流水线：旧缓存</option>
+            <option value="pipeline_partition">实际流水线：漏导分区</option>
+            <option value="pipeline_runtime">实际流水线：旧执行版本</option>
+          </select></label>
+        </div>
+        <div class="options">
+          <label>手册检索<select id="retrieval"><option value="bm25">关键词 BM25</option><option value="hybrid">混合检索（BM25 + 向量）</option><option value="vector">向量检索</option></select></label>
+          <label><input id="team" type="checkbox">独立审查与补查</label>
+        </div>
+        <label for="input">排查问题</label>
+        <textarea id="input" maxlength="2000" required placeholder="2024-01-17 的运营总览和治理周报为什么差这么多？"></textarea>
+        <div class="actions"><button id="submit" type="submit">开始排查</button><button id="resume" type="button" class="secondary" hidden>恢复上次任务</button><span role="status" id="status"></span></div>
+      </form>
+      <section id="results" aria-label="排查记录"></section>
+    </section>
+  </main>
+</body>
+</html>

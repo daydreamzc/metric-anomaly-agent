@@ -1,0 +1,47 @@
+{
+  "source_snapshot": {
+    "dataset_id": "erm2-nwe9",
+    "counts": {
+      "2024-01-17": {
+        "count": 11684,
+        "observed_at": "2026-11-20T09:20:51+00:00"
+      }
+    }
+  },
+  "simulated_reports": {
+    "2024-01-17": {
+      "published_at": "2024-01-18T08:00:00-05:00",
+      "reported_count": 2527,
+      "previous_filter_version": "v1",
+      "filter_version": "v2",
+      "batch": {
+        "run_id": "demo-311-filter-20240117",
+        "started_at": "2024-01-18T06:30:00-05:00",
+        "completed_at": "2024-01-18T07:10:00-05:00",
+        "status": "succeeded",
+        "loaded_count": 11684
+      },
+      "warehouse_snapshot": {
+        "public_grouped_query": "https://data.cityofnewyork.us/resource/erm2-nwe9.json?%24select=borough%2Ccount%28%2A%29+AS+count&%24where=created_date+%3E%3D+%272024-01-17T00%3A00%3A00%27+AND+created_date+%3C+%272024-01-18T00%3A00%3A00%27&%24group=borough&%24order=borough",
+        "by_borough": {
+          "BRONX": 2610,
+          "BROOKLYN": 3760,
+          "MANHATTAN": 2361,
+          "QUEENS": 2527,
+          "STATEN ISLAND": 420,
+          "Unspecified": 6
+        }
+      }
+    }
+  },
+  "simulated_filter_versions": {
+    "v1": {
+      "effective_at": "2024-01-01T00:00:00-05:00",
+      "borough": null
+    },
+    "v2": {
+      "effective_at": "2024-01-17T18:00:00-05:00",
+      "borough": "QUEENS"
+    }
+  }
+}

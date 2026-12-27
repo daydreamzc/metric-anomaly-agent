@@ -1,0 +1,33 @@
+{
+  "source_snapshot": {
+    "dataset_id": "erm2-nwe9",
+    "counts": {
+      "2024-01-15": {
+        "count": 9178,
+        "observed_at": "2026-11-20T07:54:39+00:00"
+      },
+      "2024-01-16": {
+        "count": 9652,
+        "observed_at": "2026-11-20T07:54:40+00:00"
+      }
+    }
+  },
+  "simulated_reports": {
+    "2024-01-15": {
+      "published_at": "2024-01-16T08:00:00-05:00",
+      "reported_count": 0,
+      "batch": {
+        "run_id": "demo-311-20240115",
+        "started_at": "2024-01-16T07:45:00-05:00",
+        "completed_at": "2024-01-16T09:15:00-05:00",
+        "status": "succeeded",
+        "loaded_count": 9178
+      }
+    },
+    "2024-01-16": {
+      "published_at": "2024-01-17T08:00:00-05:00",
+      "reported_count": 0,
+      "batch": null
+    }
+  }
+}

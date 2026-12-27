@@ -1,0 +1,48 @@
+{
+  "revision": "cross-report-conflict-v1",
+  "snapshots": {
+    "filter_demo.json": "bf8434f794eb35e5533bf05c9278f837018aec3497b3015f9011b95985b44b0b",
+    "cross_report_demo.json": "0c914ab9b8d17e065e58b04288fb93eba9df0ab05ce32f8208cf9a875392aa5d"
+  },
+  "cases": [
+    {
+      "id": "worker_uses_old_version",
+      "records": {
+        "execution": {"run_id": "RUN-41", "run_version": "gov-v1", "run_count": 2527, "output_artifact_id": "FILE-104", "run_completed_at": "2024-01-18T07:48:00-05:00"},
+        "render": {"served_artifact_id": "FILE-104", "served_count": 2527},
+        "artifacts": {
+          "FILE-104": {"built_by": "RUN-41", "artifact_version": "gov-v1", "artifact_count": 2527, "built_at": "2024-01-18T07:49:00-05:00"}
+        }
+      },
+      "finding": "runtime_version",
+      "required": {"cross_release.active_version": "gov-v2", "cross_replay.replay_count": 11684, "execution.run_version": "gov-v1", "execution.output_artifact_id": "FILE-104", "render.served_artifact_id": "FILE-104", "artifact.artifact_count": 2527}
+    },
+    {
+      "id": "page_serves_previous_artifact",
+      "records": {
+        "execution": {"run_id": "RUN-72", "run_version": "gov-v2", "run_count": 11684, "output_artifact_id": "FILE-219", "run_completed_at": "2024-01-18T07:48:00-05:00"},
+        "render": {"served_artifact_id": "FILE-197", "served_count": 2527},
+        "artifacts": {
+          "FILE-219": {"built_by": "RUN-72", "artifact_version": "gov-v2", "artifact_count": 11684, "built_at": "2024-01-18T07:49:00-05:00"},
+          "FILE-197": {"built_by": "RUN-53", "artifact_version": "gov-v1", "artifact_count": 2527, "built_at": "2024-01-18T07:05:00-05:00"}
+        }
+      },
+      "finding": "previous_artifact",
+      "required": {"cross_release.active_version": "gov-v2", "cross_replay.replay_count": 11684, "execution.run_count": 11684, "execution.output_artifact_id": "FILE-219", "render.served_artifact_id": "FILE-197", "artifact.artifact_count": 2527}
+    },
+    {
+      "id": "artifact_link_missing",
+      "records": {
+        "execution": {"run_id": "RUN-86", "run_version": "gov-v2", "run_count": 11684, "output_artifact_id": "FILE-320", "run_completed_at": "2024-01-18T07:48:00-05:00"},
+        "render": {"served_artifact_id": "FILE-261", "served_count": 2527},
+        "artifacts": {
+          "FILE-320": {"built_by": "RUN-86", "artifact_version": "gov-v2", "artifact_count": 11684, "built_at": "2024-01-18T07:49:00-05:00"},
+          "FILE-260": {"built_by": "RUN-51", "artifact_version": "gov-v1", "artifact_count": 2527, "built_at": "2024-01-18T07:05:00-05:00"}
+        }
+      },
+      "finding": "insufficient_evidence",
+      "missing_evidence": ["FILE-261.provenance"],
+      "required": {"cross_release.active_version": "gov-v2", "cross_replay.replay_count": 11684, "execution.run_count": 11684, "render.served_artifact_id": "FILE-261", "artifact.missing_field": "FILE-261.provenance"}
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "day": "2024-01-17",
+  "reports": {
+    "city-ops": {
+      "title": "全市工单看板",
+      "aliases": ["全市工单看板", "全市看板", "运营总览"],
+      "terms": ["值班", "全市", "总盘", "全天", "总量"],
+      "description": "值班人员查看全市所有来源的工单总量和每日走势。",
+      "lineage": ["raw.nyc311", "mart.ops_daily", "city-ops"],
+      "published_at": "2024-01-18T08:00:00-05:00",
+      "reported_count": 11684,
+      "batch": {"id": "OPS-20240117", "completed_at": "2024-01-18T07:10:00-05:00", "missing_boroughs": []},
+      "scopes": {"ops-v1": null},
+      "deployments": [{"version": "ops-v1", "at": "2024-01-01T00:00:00-05:00"}]
+    },
+    "district-weekly": {
+      "title": "片区治理周报",
+      "aliases": ["片区治理周报", "治理周报", "区域周报"],
+      "terms": ["治理", "街道", "周会", "区里", "分日"],
+      "description": "供各街道的治理周会使用，按日查看本期已纳入的行政区工单。",
+      "lineage": ["raw.nyc311", "mart.governance_weekly", "district-weekly"],
+      "published_at": "2024-01-18T08:00:00-05:00",
+      "reported_count": 2527,
+      "batch": {"id": "GOV-20240117", "completed_at": "2024-01-18T07:10:00-05:00", "missing_boroughs": []},
+      "scopes": {"gov-v1": ["QUEENS"], "gov-v2": null},
+      "document": {"id": "GOV-METRIC-02", "version": "gov-v2", "expected_at": "2024-01-18T07:00:00-05:00"},
+      "deployments": [
+        {"version": "gov-v1", "at": "2024-01-01T00:00:00-05:00"},
+        {"version": "gov-v2", "at": "2024-01-18T08:20:00-05:00"}
+      ]
+    },
+    "qa-weekly": {
+      "title": "区域抽检周报",
+      "aliases": ["区域抽检周报", "抽检周报", "区域周报"],
+      "terms": ["抽检", "质检", "审核", "复核"],
+      "description": "质检同学核对 Brooklyn 抽检范围的可抽样工单量。",
+      "lineage": ["raw.nyc311", "mart.qa_weekly", "qa-weekly"],
+      "published_at": "2024-01-18T08:00:00-05:00",
+      "reported_count": 3760,
+      "batch": {"id": "QA-20240117", "completed_at": "2024-01-18T07:05:00-05:00", "missing_boroughs": []},
+      "scopes": {"qa-v1": ["BROOKLYN"]},
+      "deployments": [{"version": "qa-v1", "at": "2024-01-01T00:00:00-05:00"}]
+    }
+  }
+}

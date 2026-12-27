@@ -1,0 +1,8 @@
+fastapi==0.162.0
+uvicorn==0.54.0
+langgraph==1.2.18
+langgraph-checkpoint-sqlite==3.1.2
+mcp==1.30.0
+jsonschema>=4.20,<5
+openai==3.41.0
+python-dotenv>=1.0,<2

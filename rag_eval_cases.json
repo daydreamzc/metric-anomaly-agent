@@ -1,0 +1,22 @@
+[
+  {"query":"2018 年工单应该用哪个数据集，查询日期怎么对齐？", "expected":"KB-1"},
+  {"query":"历史工单是否从现行接口迁走了？", "expected":"KB-1"},
+  {"query":"erm2-nwe9 和 76ig-c548 分别覆盖哪些年份？", "expected":"KB-1"},
+  {"query":"旧年份的数据应该去哪里找？", "expected":"KB-1"},
+  {"query":"计划上线日期与实际出数时生效的规则不是一回事吗？", "expected":"KB-2"},
+  {"query":"行政区口径差异和范围内漏分区，计算时如何避免重复扣除？", "expected":"KB-2"},
+  {"query":"批次状态、完成时间和导入行数应该如何核对？", "expected":"KB-2"},
+  {"query":"How to find the actually effective reporting scope at publication time?", "expected":"KB-2"},
+  {"query":"页面数字与重算不一致，该读哪些执行和交付记录？", "expected":"KB-3"},
+  {"query":"当前任务输出的文件为什么可能不是页面拿到的文件？", "expected":"KB-3"},
+  {"query":"execution render served_artifact_id 应如何关联？", "expected":"KB-3"},
+  {"query":"How do we trace a rendered report back to its generating run and version?", "expected":"KB-3"},
+  {"query":"页面只有 cache_key，怎么找到真正交付的 artifact？", "expected":"KB-4"},
+  {"query":"缓存返回上一份文件时，需要验证哪些计数和版本？", "expected":"KB-4"},
+  {"query":"缺少缓存或文件来源时能直接判断是旧文件吗？", "expected":"KB-4"},
+  {"query":"A report only exposes a cache key. How do I trace the delivered file?", "expected":"KB-4"},
+  {"query":"如何核对 SQLite 账本中的源端数量与实际入库数量？", "expected":"KB-5"},
+  {"query":"比较两轮导入差异之前为什么需要检查快照 SHA-256？", "expected":"KB-5"},
+  {"query":"历史案例能否直接证明本次漏导？", "expected":"KB-5"},
+  {"query":"How to reconcile imported borough partitions against a source snapshot?", "expected":"KB-5"}
+]
