@@ -49,6 +49,8 @@ class Gateway:
                 temperature=0, max_tokens=max_tokens, **({"tools":tools,"tool_choice":"auto"} if tools else {}), **options,
             )
             return response,{"requested_model":self.name,"served_model":response.model,
+                             "output_limit":max_tokens,"reasoning_effort":options.get("reasoning_effort"),
+                             "output_format":"json_object" if options.get("response_format") else "tools",
                              "usage":response.usage.model_dump() if response.usage else None,
                              "finish_reason":response.choices[0].finish_reason if response.choices else "empty",
                              "request_id":getattr(response,'_request_id',None)}
@@ -71,6 +73,8 @@ class Gateway:
 
     @staticmethod
     def _decode(raw, finish_reason):
+        if finish_reason == "length":
+            raise RetryableModelError("模型输出达到长度上限，未执行任何截断动作")
         try:
             return json.loads(raw)
         except ValueError:
@@ -89,11 +93,15 @@ class Gateway:
 
     async def plan(self, instruction, context, tools):
         choice = await self._complete(instruction, context, tools, max_tokens=6144, **self.planner_options)
+        if choice.finish_reason == "length":
+            raise RetryableModelError("模型输出达到长度上限，未执行任何截断动作")
         if choice.message.tool_calls:
+            if len(choice.message.tool_calls) > MAX_TOOLS_PER_DECISION:
+                raise ModelUnavailable("模型一次提交的动作超过上限")
             return [
                 {"tool": item.function.name, "arguments": self._decode(item.function.arguments, choice.finish_reason),
                  "transport": "function_call"}
-                for item in choice.message.tool_calls[:MAX_TOOLS_PER_DECISION]
+                for item in choice.message.tool_calls
             ]
         name, arguments, transport = self._action(choice)
         if name is None and isinstance(arguments, dict):
@@ -101,6 +109,24 @@ class Gateway:
         if not isinstance(name, str) or not isinstance(arguments, dict):
             raise ModelUnavailable("未收到结构化调查动作")
         return [{"tool": name, "arguments": arguments, "transport": transport}]
+
+    async def plan_recovery(self, instruction, context, tools):
+        """One budgeted format recovery; it does not relax executable contracts."""
+        contract = [{"name": item["function"]["name"],
+                     "parameters": item["function"]["parameters"]} for item in tools]
+        system = instruction + (
+            '\n上次输出被截断。本次只输出一个 JSON 对象 {"tool":"工具名","arguments":{}}。'
+            '从以下允许的工具中选择一个，严格遵循参数约束，不输出说明或多个动作。\n'
+            + json.dumps(contract, ensure_ascii=False, separators=(",", ":")))
+        choice = await self._complete(system, context, [], max_tokens=8192,
+                                      response_format={"type": "json_object"}, **self.planner_options)
+        if choice.message.tool_calls:
+            raise ModelUnavailable("格式恢复必须返回单个 JSON 动作")
+        _, value, _ = self._action(choice)
+        if (not isinstance(value, dict) or set(value) != {"tool", "arguments"}
+                or not isinstance(value["tool"], str) or not isinstance(value["arguments"], dict)):
+            raise ModelUnavailable("格式恢复未返回有效调查动作")
+        return [{**value, "transport": "json_recovery"}]
 
     async def close(self):
         if self.client:

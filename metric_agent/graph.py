@@ -53,6 +53,8 @@ class State(TypedDict, total=False):
     queued_actions: list[dict]
     visible_evidence: list[str]
     retry_pending: bool
+    recovery_used: bool
+    planner_stop_reason: str | None
     last_observation: dict | None
     evidence_status: dict[str, str]
     investigation_question: str
@@ -112,6 +114,7 @@ async def prepare(state: State, runtime: Runtime[Services]):
                 "calls": 0, "conflicts": [], "model_error": None, "scope": None, "plan": [], "hypotheses": [],
                 "decisions": [], "evidence_status": {}, "last_observation": None, "action": {},
                 "queued_actions": [], "visible_evidence": [], "retry_pending": False,
+                "recovery_used": False, "planner_stop_reason": None,
                 "memories": key.recall(combined, state["scenario"], day, ids),
                 "result": rules.finding("clarification", "请提供有效的指标日期。") if invalid else None}
     if "查手册" in question or "知识问答" in question:

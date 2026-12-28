@@ -1,6 +1,9 @@
 """The model proposes each investigation action. Python authorizes and verifies it."""
 
 import asyncio
+import copy
+import hashlib
+import json
 import re
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -83,12 +86,72 @@ def tool_definitions(services, state):
     elif scope["intent"] == "knowledge":
         names.add("answer_from_runbook")
     else:
-        names.update(("replay_metric", "update_hypotheses", "submit_finding"))
+        if any(value is not None for value in state["facts"].values()):
+            names.add("update_hypotheses")
+        if replay_targets(state):
+            names.add("replay_metric")
+        reports = scope["report_ids"] if scope["intent"] == "cross" else ["nyc311"]
+        if all(state["facts"].get(rules.record_key(report, "replay")) is not None for report in reports):
+            names.add("submit_finding")
         names.add("lookup_nyc311_import_batch" if scope["intent"] == "batch" else "read_metric_evidence")
-    return [tool for tool in services.schemas if tool["function"]["name"] in MCP_TOOLS & names] + [
+    tools = [copy.deepcopy(tool) for tool in services.schemas if tool["function"]["name"] in MCP_TOOLS & names] + [
         function_tool(name, description, schema(properties)) for name, (description, properties) in CONTROL.items()
         if name in names
     ]
+    tools = copy.deepcopy(tools)
+    for tool in tools:
+        name, props = tool["function"]["name"], tool["function"]["parameters"]["properties"]
+        if name == "set_investigation_scope":
+            props["day"]["enum"] = [state["day"]]
+        if scope is None:
+            continue
+        if name in MCP_TOOLS:
+            props["day"]["enum"] = [scope["day"]]
+        if name == "read_metric_evidence":
+            props["report_id"]["enum"] = scope["report_ids"] if scope["intent"] == "cross" else ["nyc311"]
+            props["kind"]["enum"] = (["report", "release", "execution", "render", "cache", "artifact"]
+                                     if scope["intent"] == "cross" else [scope["intent"]])
+            if scope["intent"] != "cross":
+                props["identifier"]["enum"] = [""]
+        elif name == "lookup_nyc311_import_batch":
+            props["run_id"]["enum"] = re.findall(r"\b[a-f0-9]{32}\b", state["investigation_question"]) or [""]
+        elif name == "replay_metric":
+            props["report_id"]["enum"] = replay_targets(state)
+    return tools
+
+
+def replay_targets(state):
+    scope, facts = state["scope"], state["facts"]
+    if scope is None or scope["intent"] == "knowledge":
+        return []
+    reports = scope["report_ids"] if scope["intent"] == "cross" else ["nyc311"]
+    ready = []
+    for report in reports:
+        keys = ([rules.record_key(report, kind) for kind in ("report", "release")]
+                if scope["intent"] == "cross" else
+                [key for key in facts if key.split("/")[:2] == [report, scope["intent"]]])
+        if keys and all(facts.get(key) is not None for key in keys) and rules.record_key(report, "replay") not in facts:
+            ready.append(report)
+    return ready
+
+
+def progress_digest(state):
+    value = {key: state.get(key) for key in ("scope", "facts", "documents")}
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def action_digest(action):
+    value = {key: action.get(key) for key in ("tool", "arguments")}
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def repeated_rejection(state):
+    last = state.get("last_observation") or {}
+    if last.get("status") != "rejected" or last.get("progress_sha256") != progress_digest(state):
+        return False
+    return sum(item.get("status") == "rejected" and item.get("action_sha256") == last.get("action_sha256")
+               and item.get("progress_sha256") == last.get("progress_sha256")
+               for item in state["decisions"]) >= 2
 
 
 def tool_context(state):
@@ -98,6 +161,8 @@ def tool_context(state):
         "scope": scope, "plan": state["plan"], "hypotheses": state["hypotheses"],
         "last_observation": state["last_observation"], "remaining_decisions": MAX_DECISIONS - state["calls"],
         "evidence_status": state["evidence_status"],
+        "available_replays": replay_targets(state),
+        "evidence_index": list(state["facts"]),
     }
     if scope is None:
         details["catalog"] = {key: {field: row[field] for field in ("title", "aliases", "description")}
@@ -108,24 +173,34 @@ def tool_context(state):
 
 
 async def planner(state, runtime):
+    if repeated_rejection(state):
+        return {"planner_stop_reason": "repeated_rejection",
+                "result": rules.finding("insufficient_evidence", "相同无效动作已被拒绝两次且证据没有进展，停止本轮调查。")}
     if state["calls"] >= MAX_DECISIONS:
-        return {"result": rules.finding("insufficient_evidence", "达到调查调用预算，未获得经过核验的结论。")}
+        return {"planner_stop_reason": "decision_budget",
+                "result": rules.finding("insufficient_evidence", "达到调查调用预算，未获得经过核验的结论。")}
     updates = {"calls": state["calls"] + 1}
     try:
-        choices = await runtime.context.model.plan(INSTRUCTION, tool_context(state), tool_definitions(runtime.context, state))
+        model = runtime.context.model
+        recover = state.get("retry_pending", False)
+        method = getattr(model, "plan_recovery", model.plan) if recover else model.plan
+        choices = await method(INSTRUCTION, tool_context(state), tool_definitions(runtime.context, state))
+        if isinstance(choices, dict):
+            choices = [choices]
+        if (not isinstance(choices, list) or not 1 <= len(choices) <= 4 or any(
+                not isinstance(item, dict) or not isinstance(item.get("tool"), str)
+                or not isinstance(item.get("arguments"), dict) for item in choices)):
+            raise ModelUnavailable("模型返回空动作或无效动作结构")
     except RetryableModelError as exc:
-        if not state["retry_pending"] and updates["calls"] < MAX_DECISIONS:
-            await asyncio.sleep(3)
-            note = {"tool": "planner", "status": "retry", "detail": str(exc)}
-            return {**updates, "action": {}, "queued_actions": [], "retry_pending": True, "last_observation": note,
+        if not state.get("recovery_used", False) and updates["calls"] < MAX_DECISIONS:
+            note = {"tool": "planner", "status": "retry", "strategy": "json_recovery", "detail": str(exc)}
+            return {**updates, "action": {}, "queued_actions": [], "retry_pending": True, "recovery_used": True, "last_observation": note,
                     "decisions": [*state["decisions"], {**note, "step": updates["calls"], "transport": "model"}]}
         return {**updates, "model_error": str(exc),
                 "result": rules.finding("insufficient_evidence", "模型暂时不可用。请重试或选择规则模式。")}
     except ModelUnavailable as exc:
         return {**updates, "model_error": str(exc),
                 "result": rules.finding("insufficient_evidence", "模型未能继续调查。请重试或选择规则模式。")}
-    if isinstance(choices, dict):
-        choices = [choices]
     action, *queued = choices
     return {**updates, "action": action, "queued_actions": queued, "visible_evidence": list(state["facts"]),
             "retry_pending": False}
@@ -204,8 +279,9 @@ def recompute(state, report):
 
 
 def record_observation(state, name, status, **fields):
-    observation = {"tool": name[:80], "status": status, **fields}
-    decision = {**observation, "step": state["calls"], "transport": state["action"]["transport"]}
+    observation = {"tool": name[:80], "status": status, "arguments": state["action"]["arguments"],
+                   "action_sha256": action_digest(state["action"]), "progress_sha256": progress_digest(state), **fields}
+    decision = {**observation, "step": state["calls"], "transport": state["action"].get("transport", "model")}
     return {"last_observation": observation, "decisions": [*state["decisions"], decision]}
 
 
@@ -214,10 +290,12 @@ async def tool_executor(state, runtime):
     name, args = state["action"]["tool"], state["action"]["arguments"]
     definitions = {tool["function"]["name"]: tool["function"]["parameters"] for tool in tool_definitions(services, state)}
     try:
-        if name not in definitions or not isinstance(args, dict) or not Draft202012Validator(
-            definitions[name], format_checker=FormatChecker()
-        ).is_valid(args):
-            raise ValueError("工具名称或参数不符合公布的定义")
+        if name not in definitions:
+            raise ValueError("本轮不可用的工具；可用工具：" + ", ".join(definitions))
+        errors = list(Draft202012Validator(definitions[name], format_checker=FormatChecker()).iter_errors(args))
+        if errors:
+            error = errors[0]
+            raise ValueError("参数 " + ".".join(map(str, error.path)) + ": " + error.message[:260])
         if name == "search_runbook":
             result = await asyncio.to_thread(services.knowledge.search_details, args["query"], 3,
                                              state.get("retrieval", "bm25"))

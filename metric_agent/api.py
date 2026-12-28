@@ -49,6 +49,14 @@ def config_for(session, scenario):
     return {"configurable": {"thread_id": f"{scenario}:{session}"}, "recursion_limit": 150}
 
 
+def model_availability(attempts, model_error):
+    # A recovered earlier timeout does not explain a later malformed output.
+    final = attempts[-1] if attempts else {}
+    error = final if final.get("error") else None
+    return {"status": "unavailable" if model_error and error else
+            "output_invalid" if model_error else "ok", "last_error": error}
+
+
 def create_app(data_dir=None, model=None):
     @asynccontextmanager
     async def lifespan(app):
@@ -119,10 +127,9 @@ def create_app(data_dir=None, model=None):
             key for key, value in state["facts"].items() if value is not None
         ])
         attempts=getattr(app.state.model,"requests",[])[request_start:]
-        last_error=next((entry for entry in reversed(attempts) if entry.get('error')),None)
         return {**state["result"], "investigation_id": investigation_id, "task_id": task_id, "citations": citations,
-                "availability":{"status":"unavailable" if state.get('model_error') and last_error else
-                                 "output_invalid" if state.get('model_error') else "ok","last_error":last_error},
+                "availability":model_availability(attempts, state.get('model_error')),
+                "planner_stop_reason":state.get("planner_stop_reason"),
                 "day": state["day"], "report_ids": state["report_ids"],
                 "candidates": state.get("pending", []), "tool_trace": state["tools"],
                 "evidence": state["facts"], "documents": state["documents"], "memories": state["memories"],

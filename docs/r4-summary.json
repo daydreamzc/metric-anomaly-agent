@@ -1,0 +1,96 @@
+{
+  "version": 4,
+  "kind": "known-case development smoke",
+  "local_tests": {
+    "passed": 58,
+    "new": 14
+  },
+  "groups": [
+    {
+      "batch": "development-20261228T045445Z",
+      "retry_of": null,
+      "protocol": "development-20261228T045445Z\\protocol.json",
+      "complete_pair": false
+    },
+    {
+      "batch": "development-20261228T050135Z",
+      "retry_of": "development-20261228T045445Z",
+      "protocol": "development-20261228T050135Z\\protocol.json",
+      "complete_pair": false
+    }
+  ],
+  "trials": [
+    {
+      "batch": "development-20261228T045445Z",
+      "team": false,
+      "passed": false,
+      "measurement": "unavailable",
+      "http_attempts": 5,
+      "tokens": 6942,
+      "unknown_usage": 3,
+      "elapsed_ms": 140200,
+      "model_error": "Model service connection_error (HTTP unavailable)",
+      "planner_stop_reason": null,
+      "actions": [
+        {
+          "tool": "set_investigation_scope",
+          "status": "ok"
+        },
+        {
+          "tool": "read_metric_evidence",
+          "status": "ok"
+        }
+      ],
+      "review_status": "not_requested",
+      "recovery_triggered": false
+    },
+    {
+      "batch": "development-20261228T045445Z",
+      "team": true,
+      "passed": false,
+      "measurement": "unavailable",
+      "http_attempts": 0,
+      "tokens": 0,
+      "unknown_usage": 0,
+      "elapsed_ms": 2077,
+      "model_error": "Model service circuit_open (HTTP unavailable)",
+      "planner_stop_reason": null,
+      "actions": [],
+      "review_status": "not_requested",
+      "recovery_triggered": false
+    },
+    {
+      "batch": "development-20261228T050135Z",
+      "team": false,
+      "passed": false,
+      "measurement": "unavailable",
+      "http_attempts": 3,
+      "tokens": 0,
+      "unknown_usage": 3,
+      "elapsed_ms": 105893,
+      "model_error": "Model service connection_error (HTTP unavailable)",
+      "planner_stop_reason": null,
+      "actions": [],
+      "review_status": "not_requested",
+      "recovery_triggered": false
+    }
+  ],
+  "complete_pairs": 0,
+  "http_attempts": 8,
+  "reported_tokens": 6942,
+  "attempts_with_unknown_usage": 6,
+  "budget_after": {
+    "utc_day": "2026-12-28",
+    "known_attempts": 71,
+    "reported_tokens": 256270,
+    "daily_limit": 100,
+    "reserve": 10,
+    "remaining_estimate": 19,
+    "batch_id": "metric-r4-development-71e3504f781443c49bfd178846e8bf03",
+    "batch_used": 8,
+    "batch_remaining": 12,
+    "basis": "Local attempts only; other account activity is unknown"
+  },
+  "r3_remaining_groups": 18,
+  "r3_queue_unchanged": true
+}

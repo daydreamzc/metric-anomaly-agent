@@ -9,6 +9,7 @@
 - 调查员与独立审查员协作，来源重新读取、独立重算及候选摘要绑定。
 - SQLite 会话保存、任务账本、可执行数据流水线与中断恢复。
 - HTTP 有限重试、共享节流、免费额度冷却和本地日/批次请求预算。
+- 公共规划器按调查范围约束参数、限制无进展的重复拒绝，并提供一次有预算的截断格式恢复。
 
 ## 快速运行
 
@@ -21,7 +22,7 @@
 浏览器访问 `http://127.0.0.1:8013`。不配置模型也可运行规则模式与离线测试。示例问题：比较 2024-01-17 的市级报表与区级周报，解释计数差异并验证来源。
 
 ```powershell
-.venv/Scripts/python -B -m unittest test_app test_rag_team test_pipeline_tasks test_gateway_availability test_review_phases -q
+.venv/Scripts/python -B -m unittest test_app test_rag_team test_pipeline_tasks test_gateway_availability test_review_phases test_planner_contracts -q
 ```
 
 `metric_agent/data/runs.sqlite3` 是有限字段的公开 NYC311 快照与演示批次夹具，仅含工单标识、行政区及聚合/批次元数据；其他交付、缓存和版本记录为模拟业务数据。它们用于复现实验，不能当作真实企业故障证据。
@@ -35,7 +36,7 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 ```
 
-工具执行、模型决策、程序核验分别记录。模拟模型测试验证执行路径，不代表真实模型效果。参见 [评测记录](docs/evaluation.md) 和 [请求预算](docs/request-budget.md)。
+工具执行、模型决策、程序核验分别记录。模拟模型测试验证执行路径，不代表真实模型效果。参见 [评测记录](docs/evaluation.md) 、[请求预算](docs/request-budget.md) 和 [公共规划器修复复测](docs/planner-r4.md)。
 
 ## 数据与公开范围
 
